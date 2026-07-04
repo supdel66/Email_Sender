@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Automator</title>
+    <meta name="description" content="Bulk send personalized HTML emails directly from your browser.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                <span>Email Automator</span>
+            </div>
+            <div class="steps-indicator">
+                <div class="step active" data-step="1">1. Contacts</div>
+                <div class="step" data-step="2">2. Template</div>
+                <div class="step" data-step="3">3. Settings</div>
+                <div class="step" data-step="4">4. Send</div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Step 1: Upload Contacts -->
+            <section id="step-1" class="step-content active">
+                <h2>Upload Contacts</h2>
+                <p class="subtitle">Upload a CSV or Excel file containing your contacts. Minimum required columns: Name, Email.</p>
+                
+                <div class="upload-zone" id="contacts-drop-zone">
+                    <input type="file" id="contacts-file" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" hidden>
+                    <div class="upload-icon">📄</div>
+                    <p>Drag & drop your file here or <button class="text-btn" onclick="document.getElementById('contacts-file').click()">browse</button></p>
+                </div>
+                
+                <div class="contacts-preview" id="contacts-preview" style="display: none;">
+                    <div class="badge-container">
+                        <span class="badge success" id="valid-contacts-badge">0 Valid Contacts</span>
+                        <span class="badge error" id="invalid-contacts-badge" style="display: none;">0 Invalid</span>
+                    </div>
+                    <div class="table-container">
+                        <table id="contacts-table">
+                            <thead>
+                                <tr id="contacts-header"></tr>
+                            </thead>
+                            <tbody id="contacts-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="action-bar right">
+                    <button class="btn primary" id="btn-next-1" disabled>Next Step &rarr;</button>
+                </div>
+            </section>
+
+            <!-- Step 2: Template -->
+            <section id="step-2" class="step-content">
+                <h2>HTML Email Template</h2>
+                <p class="subtitle">Paste your HTML email template. Use <code class="inline-code">{{ColumnName}}</code> for dynamic merge fields.</p>
+                
+                <div class="merge-fields-panel" id="merge-fields">
+                    <!-- Dynamic chips go here -->
+                </div>
+
+                <div class="split-pane">
+                    <div class="editor-pane">
+                        <h3>Code Editor</h3>
+                        <textarea id="html-editor" spellcheck="false" placeholder="<h1>Hi {{Name}}!</h1>&#10;<p>Welcome to our platform.</p>"></textarea>
+                    </div>
+                    <div class="preview-pane">
+                        <h3>Live Preview <small class="text-muted">(Showing row 1)</small></h3>
+                        <div class="iframe-wrapper">
+                            <iframe id="html-preview" class="preview-iframe"></iframe>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-bar flex-between">
+                    <button class="btn secondary" onclick="goToStep(1)">&larr; Back</button>
+                    <button class="btn primary" id="btn-next-2">Next Step &rarr;</button>
+                </div>
+            </section>
+
+            <!-- Step 3: Settings -->
+            <section id="step-3" class="step-content">
+                <h2>Sender Settings</h2>
+                <p class="subtitle">Configure your SMTP credentials and email headers.</p>
+                
+                <div class="form-grid">
+                    <div class="card">
+                        <h3>SMTP Credentials</h3>
+                        
+                        <div class="form-group">
+                            <label for="smtp-preset">Provider Preset</label>
+                            <select id="smtp-preset">
+                                <option value="custom">Custom SMTP</option>
+                                <option value="gmail">Gmail</option>
+                                <option value="outlook">Outlook / Office365</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="smtp-host">Host</label>
+                                <input type="text" id="smtp-host" placeholder="smtp.example.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="smtp-port">Port</label>
+                                <input type="number" id="smtp-port" placeholder="465" value="465">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="smtp-user">Email / Username</label>
+                            <input type="email" id="smtp-user" placeholder="you@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="smtp-pass">Password <small class="text-muted">(App Password for Gmail)</small></label>
+                            <input type="password" id="smtp-pass" placeholder="••••••••">
+                        </div>
+
+                        <button class="btn outline mt-2" id="btn-test-conn">Test Connection</button>
+                        <div id="test-conn-result" class="alert mt-2" style="display: none;"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Email Details</h3>
+                        <div class="form-group">
+                            <label for="email-from-name">From Name</label>
+                            <input type="text" id="email-from-name" placeholder="John Doe">
+                        </div>
+                        <div class="form-group">
+                            <label for="email-subject">Subject Line</label>
+                            <input type="text" id="email-subject" placeholder="Important update for {{Name}}">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="email-attachments">Attachments (Optional)</label>
+                            <input type="file" id="email-attachments" multiple>
+                        </div>
+                        
+                        <div class="divider"></div>
+                        
+                        <div class="form-group">
+                            <label for="test-email-to">Send a test to yourself:</label>
+                            <div class="input-group">
+                                <input type="email" id="test-email-to" placeholder="your-email@example.com">
+                                <button class="btn secondary" id="btn-send-test">Send Test</button>
+                            </div>
+                        </div>
+                        <div id="test-email-result" class="alert mt-2" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="action-bar flex-between">
+                    <button class="btn secondary" onclick="goToStep(2)">&larr; Back</button>
+                    <button class="btn primary" id="btn-next-3">Review & Send &rarr;</button>
+                </div>
+            </section>
+
+            <!-- Step 4: Review -->
+            <section id="step-4" class="step-content">
+                <h2>Review & Send</h2>
+                
+                <div class="summary-card">
+                    <div class="summary-stat">
+                        <span class="label">Recipients</span>
+                        <span class="value" id="summary-count">0</span>
+                    </div>
+                    <div class="summary-stat">
+                        <span class="label">From</span>
+                        <span class="value" id="summary-from">-</span>
+                    </div>
+                    <div class="summary-stat">
+                        <span class="label">Subject</span>
+                        <span class="value" id="summary-subject">-</span>
+                    </div>
+                </div>
+
+                <div class="form-group mt-4 mb-4">
+                    <label>Delay between emails: <span id="delay-value" class="text-highlight">1</span> seconds</label>
+                    <input type="range" id="email-delay" min="0" max="10" value="1" step="1">
+                    <small class="text-muted">Recommended: 1-2 seconds to avoid rate limiting.</small>
+                </div>
+                
+                <div id="sending-dashboard" style="display: none;" class="mt-4 dashboard-card">
+                    <h3>Sending Progress</h3>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <div class="stat"><span class="label">Sent</span> <span id="stat-sent" class="val text-success">0</span></div>
+                        <div class="stat"><span class="label">Failed</span> <span id="stat-failed" class="val text-danger">0</span></div>
+                        <div class="stat"><span class="label">Remaining</span> <span id="stat-remaining" class="val">0</span></div>
+                    </div>
+                    
+                    <div class="error-log mt-4" id="error-log" style="display: none;">
+                        <h4>Failed Emails</h4>
+                        <ul id="error-list"></ul>
+                    </div>
+                </div>
+
+                <div class="action-bar flex-between">
+                    <button class="btn secondary" id="btn-back-4" onclick="goToStep(3)">&larr; Back</button>
+                    <button class="btn success" id="btn-start-bulk">🚀 Start Sending</button>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
